@@ -1,24 +1,59 @@
 <?php
+/**
+ * apply.php
+ * Project:    Smart-flow, COS10026 Applied Web Project Part 2 (Group G02)
+ * Author:     Rabee
+ * Created:    December 2026
+ * Purpose:    Job application (Expression of Interest) form. Posts to process_eoi.php.
+ *             After a failed submission it shows the saved error messages and refills
+ *             every field from the session.
+ * Depends on: header.inc, footer.inc, process_eoi.php (stores errors and input in $_SESSION)
+ * Accessibility: labels linked to inputs, fieldsets and legends for groups, error
+ *             summary with role="alert", main content id targeted by the skip link.
+ */
+
+/* ---------- 1. Read what process_eoi.php left in the session ---------- */
+// A session is PHP's server-side memory between requests. When validation fails,
+// process_eoi.php stores the error messages and the user's input there, then
+// redirects here.
 session_start();
+
+// Error messages (field name => message) and previous input. Both are empty on a first visit.
 $errors = isset($_SESSION["eoi_errors"]) ? $_SESSION["eoi_errors"] : [];
 $old = isset($_SESSION["eoi_old"]) ? $_SESSION["eoi_old"] : [];
+
+// Show once, then forget: reloading the page must not display stale errors.
 unset($_SESSION["eoi_errors"], $_SESSION["eoi_old"]);
 
+// Previously ticked skills, used to re-tick the checkboxes below.
 $old_skills = (isset($old["skills"]) && is_array($old["skills"])) ? $old["skills"] : [];
 
+/* ---------- 2. Helper functions used by the form ---------- */
+
+/**
+ * Return the value the user typed last time, escaped for use inside an HTML
+ * attribute so a typed quote cannot break out of value="..." (reflected XSS).
+ */
 function old($key) {
-    global $old;
+    global $old; // PHP functions cannot see outside variables unless declared
     return (isset($old[$key]) && is_string($old[$key])) ? htmlspecialchars($old[$key], ENT_QUOTES, "UTF-8") : "";
 }
+
+/** Return a field's error message as a <span>, or "" when the field has no error. */
 function err($key) {
     global $errors;
     return isset ($errors[$key]) ? '<span class="field-error">' . htmlspecialchars($errors[$key], ENT_QUOTES, "UTF-8") . '</span>' : "";
 }
 
+/* ---------- 3. Page settings read by header.inc ---------- */
 $page_title = "Apply";
 $page_desc  = "Apply for a role at Smart-flow using our accessible online application form.";
-$current    = "apply";
-$page_css   = "apply";
+$current    = "apply"; // highlights "Apply" in the navigation
+$page_css   = "apply"; // loads styles/apply.css after style.css
+
+
+// Page-specific CSS for <head>. Keep only CSS inside the heredoc: whatever is
+// written there is sent to the browser unchanged.
 $extra_head = <<<HTML
     <style>
         .application-form .eyebrow { color: #087f88; }
@@ -28,6 +63,8 @@ $extra_head = <<<HTML
         .error-summary { border: 2px solid #b3261e; padding: 12px; margin-bottom: 16px; }
     </style>
 HTML;
+
+// Prints the doctype, <head>, skip link, header and navigation using the variables above.
 include "header.inc";
 ?>
 
@@ -210,4 +247,6 @@ include "header.inc";
             </form>
         </section>
     </main>
+
+// Shared footer; footer.inc also closes </body> and </html>.
 <?php include "footer.inc"; ?>
