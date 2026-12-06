@@ -7,14 +7,69 @@
  * Purpose:    Receives the job application form (apply.php) by POST, validates and
  *             sanitises every field on the server, stores the Expression of Interest
  *             in the `eoi` table and shows the generated EOInumber.
+ * Pattern:    Post/Redirect/Get. A POST never prints a page: it validates, inserts and
+ *             redirects. The confirmation is shown by the following GET, so refreshing
+ *             the page cannot submit the application twice.
  * Depends on: settings.php (database settings), header.inc, footer.inc
  * Security:   direct-access guard, allow-list validation, prepared statements,
  *             HTML escaping, no database errors shown to visitors.
  */
-require_once "settings.php";  // $host, $user, $pwd, $sql_db (stops the script if missing)
-session_start();  // needed to pass errors and input back to apply.php
 
-/* ---------- 1. Guard: accept only a real form submission ---------- */
+require_once "settings.php";  // $host, $user, $pwd, $sql_db (stops the script if missing)
+session_start();  // carries errors, input and the result between requests
+
+// Without this, PHP throws an uncaught exception on a database failure and prints a
+// stack trace with file paths. OFF makes mysqli return false so we can show a generic message.
+mysqli_report(MYSQLI_REPORT_OFF);
+
+/* ---------- 1. Helper functions ---------- */
+
+/** Trim whitespace and remove backslashes from one submitted value. */
+function clean($value) {
+  return stripslashes(trim($value));
+}
+
+/** Escape a value for safe output in HTML and for storage (<, >, &, " and ' become codes). */
+function esc($value) {
+  return htmlspecialchars($value, ENT_QUOTES, "UTF-8");
+}
+
+/* ---------- 2. Result page: the GET that follows a successful or failed save ---------- */
+
+// After a POST has been processed, the browser is redirected back to this file with a GET.
+// If the session holds a result, show it once and stop. Visits without a result fall
+// through to the guard below and are sent to the form.
+if ($_SERVER["REQUEST_METHOD"] === "GET" && isset($_SESSION["eoi_result"])) {
+  $result = $_SESSION["eoi_result"];
+  unset($_SESSION["eoi_result"]);   // show once: a refresh must not show it again
+
+   // Variables read by header.inc
+  $page_title = "Application Result";
+  $page_desc  = "Result of your Smart-flow job application.";
+  $current    = "apply";
+  include "header.inc";
+
+  echo '<main class="container page-main" id="main-content"><section class="content-section">';
+  if ($result["number"]) {
+    echo "<h1>Application received</h1>";
+    // The name was validated as letters only and is escaped again on output; the number is
+    // cast to int so only digits can be printed.
+    echo "<p>Thank you, " . esc($result["firstname"]) . ". Your EOI number is <strong>" . (int)$result["number"] . "</strong>.</p>";
+    echo "<p>Please keep this number for your records.</p>";
+  } else {
+    // Any failure (connection, table, prepare, execute) ends here with one generic message,
+    // so database details are never exposed to the visitor.
+    echo "<h1>Something went wrong</h1>";
+    echo '<p>We could not save your application. Please try again later.</p>';
+    echo '<p><a class="button button-primary" href="apply.php">Back to the form</a></p>';
+  }
+  echo '</section></main>';
+
+  include "footer.inc";   // also closes </body> and </html>
+  exit();
+}
+
+/* ---------- 3. Guard: accept only a real form submission ---------- */
 
 // Fields a browser ALWAYS sends, even when empty. Radios, checkboxes and the disabled
 // "Select a state" option are not sent when nothing is chosen, so they are left out
@@ -24,8 +79,8 @@ $always_sent = ["jobref", "firstname", "lastname", "DOB", "street", "suburb", "p
 
 // Typing the URL, a bookmark or a link is a GET request, not a POST: send them to the form.
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: apply.php");
-    exit(); // header() only queues the redirect; exit() stops the rest of the script
+  header("Location: apply.php");
+  exit(); // header() only queues the redirect; exit() stops the rest of the script
 }
 
 // A hand-built POST may omit fields or send arrays (firstname[]=x), which would crash trim(), so it is not used here.
@@ -36,12 +91,7 @@ foreach ($always_sent as $field) {
   }
 }
 
-/* ---------- 2. Read and clean the submitted values ---------- */
-
-/** Trim whitespace and remove backslashes from one submitted value. */
-function clean($value) {
-  return stripslashes(trim($value));
-}
+/* ---------- 4. Read and clean the submitted values ---------- */
 
 // Values are kept raw here (not HTML-escaped) so validation sees what the user typed.
 $jobref = clean($_POST["jobref"]);
@@ -69,9 +119,9 @@ if (isset($_POST["skills"]) && is_array($_POST["skills"])) {
   }
 }
 
-/* ---------- 3. Validate (collect every error, do not stop at the first) ---------- */
+/* ---------- 5. Validate (collect every error, do not stop at the first) ---------- */
 
-$errors =[]; // field name => message
+$errors = []; // field name => message
 
 // Allow-lists: only values offered by the form are accepted. They must match the
 // value="" attributes in apply.php exactly.
@@ -95,15 +145,15 @@ if (!preg_match('/^[a-zA-Z]{1,20}$/', $lastname)) {
 
 // Date of birth: the user types dd/mm/yyyy (Part 1 feedback) but MySQL DATE needs
 // yyyy-mm-dd, so check the format, check the date exists, then convert.
-$dob_sql = "";   // the yyyy-mm-dd version used for the database insert                                 
+$dob_sql = "";   // the yyyy-mm-dd version used for the database insert
 
 // '#' is the regex delimiter because the pattern itself contains slashes.
 if (!preg_match('#^(0[1-9]|[12][0-9]|3[01])/(0[1-9]|1[0-2])/[0-9]{4}$#D', $dob)) {
   $errors["DOB"] = "Enter your date of birth as dd/mm/yyyy.";
 } else {
-  [$day, $month, $year] = array_map("intval", explode("/", $dob)); 
+  [$day, $month, $year] = array_map("intval", explode("/", $dob));
   // The regex checks the shape only; checkdate() knows month lengths and leap years.
-  if (!checkdate($month, $day, $year)) {         
+  if (!checkdate($month, $day, $year)) {
     $errors["DOB"] = "That date does not exist.";
   } else {
     $dob_sql = sprintf("%04d-%02d-%02d", $year, $month, $day);
@@ -148,7 +198,7 @@ if (mb_strlen($otherskills) > 1000) {
   $errors["otherskills"] = "Other skills must be 1000 characters or less.";
 }
 
-/* ---------- 4. On errors: save input in the session and return to the form ---------- */
+/* ---------- 6. On errors: save input in the session and return to the form ---------- */
 
 // Nothing is stored when validation fails. The raw input and the messages are left in
 // the session; apply.php shows them, refills the form, then deletes them.
@@ -164,28 +214,7 @@ if (!empty($errors)) {
     exit(); // never reach the insert with invalid data
 }
 
-  /* ---------- 5. Page set-up for the result page ---------- */
-
-// Without this, PHP throws an uncaught exception on a database failure and prints a
-// stack trace with file paths. OFF makes mysqli return false so we can show a generic message.
-mysqli_report(MYSQLI_REPORT_OFF);
-
-/** Escape a value for safe output in HTML and for storage (<, >, &, " and ' become codes). */
-function esc($value) {
-  return htmlspecialchars($value, ENT_QUOTES, "UTF-8");
-}
-
-// Variables read by header.inc
-$page_title = "Application Result";
-$page_desc  = "Result of your Smart-flow job application.";
-$current    = "apply";
-include "header.inc";
-?>
-<main class="container page-main" id="main-content">
-  <section class="content-section">
-<?php
-
-/* ---------- 6. Store the EOI (prepared statement) and confirm ---------- */
+/* ---------- 7. Store the EOI (prepared statement). Prints nothing. ---------- */
 
 // Escape AFTER validating: escaping first would turn "&" into "&amp;" and break the
 // skills allow-list check. gender, state and dob are not escaped because they already
@@ -254,21 +283,10 @@ if ($conn) {
   mysqli_close($conn);
 }
 
-// One place decides the outcome. Any failure above shows the same generic message,
-// so database details are never exposed to the visitor.
-  if ($eoi_number) {
-    echo "<h1>Application received</h1>";
-    // $firstname is already escaped and $eoi_number is an integer, so this output is safe.
-    echo "<p>Thank you, " . $firstname . ". Your EOI number is <strong>" . $eoi_number . "</strong>.</p>";
-    echo "<p>Please keep this number for your records.</p>";
-  } else {
-    echo "<h1>Something went wrong</h1>";
-    echo '<p>We could not save your application. Please try again later.</p>';
-    echo '<p><a class="button button-primary" href="apply.php">Back to the form</a></p>';
-  }
-?>
-</section>
-</main>
+/* ---------- 8. Post/Redirect/Get: record the outcome and redirect ---------- */
 
-// Shared footer; footer.inc also closes </body> and </html>.
-<?php include "footer.inc"; ?>
+// Success and failure both go through the session, so this POST never prints a page.
+// Section 2 shows the result on the GET that follows. number is null when anything failed.
+$_SESSION["eoi_result"] = ["number" => $eoi_number, "firstname" => $firstname];
+header("Location: process_eoi.php");
+exit();
