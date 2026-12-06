@@ -5,28 +5,29 @@
   Author: Khadija Boussaha (106237257)
   Description: Introduces the team. The member cards (contributions and quotes)
                and the fun facts table are loaded from the `about` MySQL table
-               (see about_table.sql). The group details, photo, Acknowledgement
+               (see sql/about.sql). The group details, photo, Acknowledgement
                of Country and references stay as static content.
-               The shared head, header/navigation and footer come from the
-               includes (header.inc, nav.inc, footer.inc).
+               The shared head, header/navigation and footer come from
+               Sara's includes (header.inc, nav.inc, footer.inc).
 */
 
 require_once 'settings.php';   // $host, $user, $pwd, $sql_db
 
-// ---- Values used by header.inc / nav.inc -----------------------------------
-$page_title       = 'About | Smart-flow';
-$page_description = 'Learn about Smart-flow, its team and its smart city infrastructure focus.';
-$page_keywords    = 'about us, team, Smart-flow, G02, smart city, COS10026';
-$page_author      = 'Khadija Boussaha';
-$page_styles      = ['css/styles.css', 'css/about.css'];
-$current_page     = 'about';
+// ---- Values used by Sara's header.inc (see the comment at the top of header.inc) ----
+$page_title = "About";
+$page_desc  = "Learn about Smart-flow, its team and its smart city infrastructure focus.";
+$current    = "about";   // highlights About in the menu
+$page_css   = "about";   // loads styles/about.css after style.css
 
 // Embedded CSS example (kept from Part 1): limited page-specific styling.
-$page_embedded_css = <<<CSS
-    .member-card dd strong {
-      color: #087f88;
-    }
-CSS;
+$extra_head = <<<HTML
+    <style>
+      .member-card dd strong {
+        color: #087f88;
+      }
+    </style>
+
+HTML;
 
 // ---- Load the team from the database ---------------------------------------
 function about_escape($value)
@@ -62,8 +63,7 @@ try {
     $db_error = true;
 }
 
-include 'header.inc';
-include 'nav.inc';
+include 'header.inc';   // header.inc includes nav.inc itself
 ?>
   <main class="container page-main about-page" id="main-content">
     <!-- Hero banner introducing the company -->
