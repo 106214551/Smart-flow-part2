@@ -248,5 +248,7 @@ include "header.inc";
         </section>
     </main>
 
+<?php
 // Shared footer; footer.inc also closes </body> and </html>.
-<?php include "footer.inc"; ?>
+include "footer.inc";
+?>

@@ -1,21 +1,71 @@
--- eoi.sql: Expression of Interest table for Smart-flow (Group G02)
--- Author: Rabee
--- Identical to the CREATE TABLE in process_eoi.php; keep the two in sync.
+-- phpMyAdmin SQL Dump
+-- version 5.2.1
+-- https://www.phpmyadmin.net/
+--
+-- Host: 127.0.0.1
+-- Generation Time: Dec 07, 2026 at 01:31 PM
+-- Server version: 10.4.32-MariaDB
+-- PHP Version: 8.2.12
 
-CREATE TABLE IF NOT EXISTS eoi (
-    EOInumber INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    jobref CHAR(5) NOT NULL,
-    firstname VARCHAR(20) NOT NULL,
-    lastname VARCHAR(20) NOT NULL,
-    DOB DATE NOT NULL,
-    gender ENUM('male','female') NOT NULL,
-    street VARCHAR(255) NOT NULL,
-    suburb VARCHAR(255) NOT NULL,
-    state ENUM('VIC','NSW','QLD','NT','WA','SA','TAS','ACT') NOT NULL,
-    postcode CHAR(4) NOT NULL,
-    email VARCHAR(255) NOT NULL,
-    phone VARCHAR(12) NOT NULL,
-    skills VARCHAR(255) NOT NULL DEFAULT '',
-    otherskills TEXT,
-    status ENUM('New','Current','Final') NOT NULL DEFAULT 'New'
-);
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "+00:00";
+
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+
+--
+-- Database: `smartflow`
+--
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `eoi`
+--
+
+CREATE TABLE `eoi` (
+  `EOInumber` int(10) UNSIGNED NOT NULL,
+  `jobref` char(5) NOT NULL,
+  `firstname` varchar(20) NOT NULL,
+  `lastname` varchar(20) NOT NULL,
+  `DOB` date NOT NULL,
+  `gender` enum('male','female') NOT NULL,
+  `street` varchar(255) NOT NULL,
+  `suburb` varchar(255) NOT NULL,
+  `state` enum('VIC','NSW','QLD','NT','WA','SA','TAS','ACT') NOT NULL,
+  `postcode` char(4) NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `phone` varchar(12) NOT NULL,
+  `skills` varchar(255) NOT NULL DEFAULT '',
+  `otherskills` text DEFAULT NULL,
+  `status` enum('New','Current','Final') NOT NULL DEFAULT 'New'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Indexes for dumped tables
+--
+
+--
+-- Indexes for table `eoi`
+--
+ALTER TABLE `eoi`
+  ADD PRIMARY KEY (`EOInumber`);
+
+--
+-- AUTO_INCREMENT for dumped tables
+--
+
+--
+-- AUTO_INCREMENT for table `eoi`
+--
+ALTER TABLE `eoi`
+  MODIFY `EOInumber` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
