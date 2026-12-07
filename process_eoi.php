@@ -123,6 +123,10 @@ if (isset($_POST["skills"]) && is_array($_POST["skills"])) {
 
 $errors = []; // field name => message
 
+// Opened here because the job reference check needs the database. The same connection
+// is reused when the application is stored (section 7).
+$conn = @mysqli_connect($host, $user, $pwd, $sql_db);
+
 // Allow-lists: only values offered by the form are accepted. They must match the
 // value="" attributes in apply.php exactly.
 $allowed_states = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"];
@@ -135,6 +139,22 @@ $allowed_skills  = ["Git & Version Control", "Figma/Design Tools",
 // Format rules. ^ and $ anchor each pattern so the WHOLE value must match.
 if (!preg_match('/^[a-zA-Z0-9]{5}$/', $jobref)) {
   $errors["jobref"] = "Job reference must be exactly 5 letters or digits.";
+} else {
+  // The format is fine, now check that a job with this reference really exists (helps with data integrity)
+  $job_exists = false;
+  if ($conn) {
+    $q = mysqli_prepare($conn, "SELECT 1 FROM jobs WHERE job_ref = ? LIMIT 1");
+    if ($q) {
+      mysqli_stmt_bind_param($q, "s", $jobref);   // bound separately: no SQL injection
+      mysqli_stmt_execute($q);
+      mysqli_stmt_store_result($q);               // lets us count the rows found
+      $job_exists = mysqli_stmt_num_rows($q) > 0;
+      mysqli_stmt_close($q);
+    }
+    if (!$job_exists) {
+      $errors["jobref"] = "No job found with that reference. Please check the Jobs page.";
+    }
+  }
 }
 if (!preg_match('/^[a-zA-Z]{1,20}$/', $firstname)) {
   $errors["firstname"] = "First name must be 1 to 20 letters only.";
@@ -230,9 +250,6 @@ $otherskills = esc($otherskills);
 $skills_str = esc(implode(", ", array_unique($skills)));
 
 $eoi_number = null; // stays null unless the insert succeeds; the result below depends on it
-
-// @ hides PHP's own warning on failure (it would show the file path); $conn is false then.
-$conn = @mysqli_connect($host, $user, $pwd, $sql_db);
 
 if ($conn) {
   // The table is created in code if it does not exist yet (assessment requirement).
