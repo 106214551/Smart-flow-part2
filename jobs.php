@@ -1,4 +1,7 @@
 <?php
+// jobs.php — Smart-flow job listings, rendered dynamically from the jobs table.
+// Beyond the brief: filter by team, sort options, closing dates and search-term
+// highlighting. Every piece of user input is bound in a prepared statement.
 
 // Page settings used by header.inc
 $page_title = "Careers";
@@ -10,14 +13,15 @@ $extra_head = '<style>
     .job-reference-code { color: #087f88; font-weight: 800; letter-spacing: .08em; }
     .job-search { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1rem 0 1.5rem; }
     .job-search label { font-weight: 700; }
-    .job-search input { flex: 1 1 14rem; padding: .6rem .9rem; border: 2px solid #087f88; border-radius: 999px; font: inherit; }
+    .job-search input, .job-search select { padding: .6rem .9rem; border: 2px solid #087f88; border-radius: 999px; font: inherit; background: #fff; }
+    .job-search input { flex: 1 1 12rem; }
+    mark { background: #d7f4ef; color: inherit; padding: 0 .15em; border-radius: .2em; }
+    .job-closed { background: #fde2e2; color: #8a1c1c; }
 </style>';
 
-
-// jobs.php — Smart-flow job listings, rendered dynamically from the jobs table
 require_once("settings.php");
 
-// Make text safe to print inside HTML (stops injected markup breaking the page)
+// Make text safe to print inside HTML
 function h($text) {
     return htmlspecialchars($text, ENT_QUOTES, "UTF-8");
 }
@@ -29,34 +33,72 @@ function list_items($text) {
     }
 }
 
+// Escape the text first, then wrap any match of the search term in <mark>
+function highlight($text, $term) {
+    $safe = h($text);
+    if ($term === "") {
+        return $safe;
+    }
+    return preg_replace('/' . preg_quote(h($term), '/') . '/i', '<mark>$0</mark>', $safe);
+}
+
 // Connect to the database
 $conn = @mysqli_connect($host, $user, $pwd, $sql_db);
 if (!$conn) {
     die("<p>Unable to connect to the database. Please try again later.</p>");
 }
 
-
 // Total number of jobs (for the intro sentence)
 $totalRow  = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM jobs"));
 $totalJobs = $totalRow[0];
 
-// Search term from the search box, if any (GET so the results can be bookmarked)
-$search = isset($_GET["q"]) ? trim($_GET["q"]) : "";
-
-if ($search !== "") {
-    // Prepared statement: the user's text is bound as data, never pasted into the SQL
-    $query = "SELECT * FROM jobs
-              WHERE CONCAT_WS(' ', job_ref, title, category, subtitle, location, summary) LIKE ?
-              ORDER BY job_ref";
-    $stmt = mysqli_prepare($conn, $query);
-    $like = "%" . $search . "%";
-    mysqli_stmt_bind_param($stmt, "s", $like);
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
-} else {
-    // No search: show every job
-    $result = mysqli_query($conn, "SELECT * FROM jobs ORDER BY job_ref");
+// Teams for the filter dropdown, read from the table so a new team appears automatically
+$categories = [];
+$catResult  = mysqli_query($conn, "SELECT DISTINCT category FROM jobs ORDER BY category");
+while ($row = mysqli_fetch_row($catResult)) {
+    $categories[] = $row[0];
 }
+mysqli_free_result($catResult);
+
+// Sort options. ORDER BY cannot be a bound parameter, so the user's choice is
+// looked up in this list and only these fixed strings ever reach the SQL.
+$sortOptions = [
+    "ref"         => ["label" => "Reference number",    "sql" => "job_ref ASC"],
+    "salary_desc" => ["label" => "Salary: high to low", "sql" => "salary_max DESC, job_ref ASC"],
+    "salary_asc"  => ["label" => "Salary: low to high", "sql" => "salary_min ASC, job_ref ASC"],
+    "closing"     => ["label" => "Closing soonest",     "sql" => "closing_date ASC, job_ref ASC"],
+];
+
+// Form values (GET, so a search can be bookmarked or shared)
+$search   = isset($_GET["q"])        ? trim($_GET["q"])        : "";
+$category = isset($_GET["category"]) ? trim($_GET["category"]) : "";
+$sort     = (isset($_GET["sort"]) && isset($sortOptions[$_GET["sort"]])) ? $_GET["sort"] : "ref";
+$filtered = ($search !== "" || $category !== "");
+
+// Build the query: each condition adds a ? placeholder and a bound value
+$where  = [];
+$params = [];
+$types  = "";
+if ($search !== "") {
+    $where[]  = "CONCAT_WS(' ', job_ref, title, category, subtitle, location, summary) LIKE ?";
+    $params[] = "%" . $search . "%";
+    $types   .= "s";
+}
+if ($category !== "") {
+    $where[]  = "category = ?";
+    $params[] = $category;
+    $types   .= "s";
+}
+$query = "SELECT * FROM jobs"
+       . (count($where) > 0 ? " WHERE " . implode(" AND ", $where) : "")
+       . " ORDER BY " . $sortOptions[$sort]["sql"];
+
+$stmt = mysqli_prepare($conn, $query);
+if (count($params) > 0) {
+    mysqli_stmt_bind_param($stmt, $types, ...$params);
+}
+mysqli_stmt_execute($stmt);
+$result = mysqli_stmt_get_result($stmt);
 if (!$result) {
     die("<p>Could not load the job listings.</p>");
 }
@@ -101,14 +143,27 @@ $jobCount = mysqli_num_rows($result);
             <p class="eyebrow">MAKE AN IMPACT</p>
             <h2 id="open-positions">Current vacancies</h2>
 
-                        <!-- Search box: filters the listings below from the database -->
+                        <!-- Search, team filter and sort: all sent as GET and bound in one prepared statement -->
             <form class="job-search" method="get" action="jobs.php" role="search">
-                <label for="q">Search vacancies</label>
+                <label for="q">Search</label>
                 <input type="search" id="q" name="q" value="<?= h($search) ?>" placeholder="e.g. developer, data, SF101">
+                <label for="category">Team</label>
+                <select id="category" name="category">
+                    <option value="">All teams</option>
+                    <?php foreach ($categories as $cat): ?>
+                    <option value="<?= h($cat) ?>"<?= $cat === $category ? " selected" : "" ?>><?= h($cat) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <label for="sort">Sort by</label>
+                <select id="sort" name="sort">
+                    <?php foreach ($sortOptions as $key => $option): ?>
+                    <option value="<?= $key ?>"<?= $key === $sort ? " selected" : "" ?>><?= $option["label"] ?></option>
+                    <?php endforeach; ?>
+                </select>
                 <button type="submit" class="button button-primary">Search</button>
             </form>
-            <?php if ($search !== ""): ?>
-            <p aria-live="polite">Showing <?= $jobCount ?> result<?= $jobCount == 1 ? "" : "s" ?> for &ldquo;<?= h($search) ?>&rdquo;. <a href="jobs.php">Show all positions</a></p>
+            <?php if ($filtered): ?>
+            <p aria-live="polite">Showing <?= $jobCount ?> result<?= $jobCount == 1 ? "" : "s" ?><?= $search !== "" ? " for &ldquo;" . h($search) . "&rdquo;" : "" ?><?= $category !== "" ? " in " . h($category) : "" ?>. <a href="jobs.php">Show all positions</a></p>
             <?php endif; ?>
 
         
@@ -156,6 +211,16 @@ $jobCount = mysqli_num_rows($result);
                         <li>Complete the <a href="apply.php">application form</a>.</li>
                     </ol>
                 </section>
+
+                <section aria-labelledby="after-apply-heading">
+                    <h2 id="after-apply-heading">After you apply</h2>
+                    <ol>
+                        <li>You receive a confirmation with your EOI number.</li>
+                        <li>The hiring manager reviews applications after the closing date.</li>
+                        <li>Shortlisted applicants are contacted within two weeks to arrange an interview.</li>
+                    </ol>
+                </section>
+
             </aside>
 
             
@@ -168,17 +233,20 @@ $jobCount = mysqli_num_rows($result);
                 <p>There are no open positions right now. Please check back soon.</p>
             <?php endif; ?>
 
-            <?php while ($job = mysqli_fetch_assoc($result)):
+                        <?php while ($job = mysqli_fetch_assoc($result)):
                 $ref     = $job["job_ref"];          // e.g. SF101
                 $slug    = strtolower($ref);         // e.g. sf101, used for ids
                 $typeCss = (stripos($job["job_type"], "contract") !== false) ? " contract" : "";
+                $closes  = date("j M Y", strtotime($job["closing_date"]));
+                $isOpen  = (strtotime($job["closing_date"]) >= strtotime("today"));
             ?>
+            
                 <!-- Job: <?= h($ref) ?> -->
                 <article class="job-card glass-panel" id="<?= $slug ?>" aria-labelledby="<?= $slug ?>-title">
                     <div class="job-card-top">
                         <div class="job-title-group">
                             <p class="job-category"><?= h($job["category"]) ?></p>
-                            <h3 id="<?= $slug ?>-title"><?= h($job["title"]) ?></h3>
+                            <h3 id="<?= $slug ?>-title"><?= highlight($job["title"], $search) ?></h3>
                             <p class="job-subtitle"><?= h($job["subtitle"]) ?></p>
                         </div>
                         <span class="job-type<?= $typeCss ?>"><?= h($job["job_type"]) ?></span>
@@ -187,6 +255,7 @@ $jobCount = mysqli_num_rows($result);
                         <span><b>Salary</b> $<?= number_format($job["salary_min"]) ?>&ndash;$<?= number_format($job["salary_max"]) ?> + super</span>
                         <span><b>Location</b> <?= h($job["location"]) ?></span>
                         <span><b>Type</b> <?= h($job["employment_type"]) ?></span>
+                        <span><b><?= $isOpen ? "Closes" : "Closed" ?></b> <?= $closes ?></span>
                     </div>
                     <p class="job-summary"><?= h($job["summary"]) ?></p>
                     <dl class="job-reference">
@@ -217,13 +286,19 @@ $jobCount = mysqli_num_rows($result);
                             <ul><?php list_items($job["preferable"]); ?></ul>
                         </section>
                     </div>
-                    <div class="job-card-footer">
+                                        <div class="job-card-footer">
+                        <?php if ($isOpen): ?>
                         <p>Interested in this role? Include reference <strong class="job-reference-code"><?= h($ref) ?></strong> in your application.</p>
                         <a class="button button-primary" href="apply.php?jobref=<?= urlencode($ref) ?>">Apply for this role <span aria-hidden="true">→</span></a>
+                        <?php else: ?>
+                        <p>Applications for reference <strong class="job-reference-code"><?= h($ref) ?></strong> closed on <?= $closes ?>.</p>
+                        <span class="job-type job-closed">Applications closed</span>
+                        <?php endif; ?>
                     </div>
                 </article>
             <?php endwhile; ?>
             <?php mysqli_free_result($result); mysqli_close($conn); ?>
+            <p class="form-help">Salary ranges are based on the Hays Salary Guide 2026 and current Seek listings for Melbourne web and design roles. All figures exclude superannuation.</p>
             </div>
             </div>
 
