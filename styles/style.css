@@ -15,8 +15,9 @@
    index.css, jobs.css, apply.css or about.css.
 
    Contents: 1 Colours and base | 2 Header and navigation | 3 Footer
-             4 Glass panels      | 5 Buttons | 6 Tables
-             7 Hover effects     | 8 Responsive | 9 Accessibility
+             4 Glass panels     | 5 Buttons               | 6 Tables
+             7 Hover effects    | 8 Responsive            | 9 Accessibility
+             10 Skip link       | 11 Animations
   */
 
 /* 1. COLOURS AND BASE ---------------------------------------------------- */
@@ -30,6 +31,10 @@
     /* darker teal: passes contrast on white */
     --text: #23415e;
     --shadow: 0 1rem 2.5rem rgba(20, 73, 111, .14);
+}
+
+html {
+    scroll-behavior: smooth;
 }
 
 * {
@@ -233,11 +238,54 @@ a:hover {
 .content-section,
 .page-hero {
     margin-bottom: 2rem;
+    animation: panelReveal .55s ease-out backwards;
 }
 
 .page-hero {
     position: relative;
+    overflow: hidden;
     padding: clamp(2rem, 6vw, 4.5rem);
+}
+
+/* Keep hero text, logos and images above the decorative CSS skyline */
+.page-hero > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* Pure-CSS graphic: extended minimalist smart-city skyline silhouette */
+.page-hero::after {
+    content: "";
+    position: absolute;
+    right: 2rem;
+    bottom: 0;
+    z-index: 0;
+    width: 38rem;
+    height: 8.5rem;
+    pointer-events: none;
+    background-image:
+        linear-gradient(to top, rgba(0, 169, 165, .16), rgba(0, 169, 165, .02)),
+        linear-gradient(to top, rgba(16, 43, 77, .14), rgba(16, 43, 77, .02)),
+        linear-gradient(to top, rgba(8, 127, 136, .16), rgba(8, 127, 136, .02)),
+        linear-gradient(to top, rgba(16, 43, 77, .14), rgba(16, 43, 77, .02)),
+        linear-gradient(to top, rgba(0, 169, 165, .18), rgba(0, 169, 165, .02)),
+        linear-gradient(to top, rgba(8, 127, 136, .16), rgba(8, 127, 136, .02)),
+        linear-gradient(to top, rgba(16, 43, 77, .14), rgba(16, 43, 77, .02)),
+        linear-gradient(to top, rgba(0, 169, 165, .17), rgba(0, 169, 165, .02)),
+        linear-gradient(to top, rgba(8, 127, 136, .16), rgba(8, 127, 136, .02)),
+        linear-gradient(to top, rgba(16, 43, 77, .14), rgba(16, 43, 77, .02)),
+        linear-gradient(to top, rgba(0, 169, 165, .18), rgba(0, 169, 165, .02)),
+        linear-gradient(to top, rgba(8, 127, 136, .16), rgba(8, 127, 136, .02)),
+        linear-gradient(to top, rgba(16, 43, 77, .14), rgba(16, 43, 77, .02));
+    background-position:
+        0 100%, 2.5rem 100%, 5.6rem 100%, 7.7rem 100%, 11rem 100%,
+        13.5rem 100%, 17.2rem 100%, 19.5rem 100%, 22.6rem 100%,
+        26.1rem 100%, 28.6rem 100%, 31.9rem 100%, 34.6rem 100%;
+    background-size:
+        2.2rem 38%, 2.8rem 62%, 1.8rem 44%, 3rem 78%, 2.2rem 52%,
+        3.4rem 95%, 2rem 60%, 2.8rem 48%, 3.2rem 88%,
+        2.2rem 68%, 3rem 82%, 2.4rem 54%, 2.8rem 42%;
+    background-repeat: no-repeat;
 }
 
 .page-hero h1 {
@@ -439,7 +487,10 @@ summary:focus-visible {
 @media (prefers-reduced-motion: reduce) {
 
     /* respect users who dislike movement */
-    * {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
         transition: none !important;
         scroll-behavior: auto !important;
     }
@@ -452,6 +503,7 @@ summary:focus-visible {
         transform: none;
     }
 }
+
 /* 10. SKIP LINK (Part 2) ------------------------------------------------- */
 /* header.inc adds a "Skip to main content" link to every page. It stays off screen
    until a keyboard user tabs to it. */
@@ -468,4 +520,17 @@ summary:focus-visible {
     background: #ffffff;
     color: var(--navy);
     border-radius: .5rem;
+}
+
+/* 11. ANIMATIONS (CSS Innovation) ---------------------------------------- */
+@keyframes panelReveal {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
