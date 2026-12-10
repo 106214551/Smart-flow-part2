@@ -1,8 +1,4 @@
 <?php
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
 /* manage.php | OWNER: Mohammed
    HR manager page (protected by login).
    My part: list all EOIs, filter by job reference, search by first/last name, choose sort field.
@@ -68,17 +64,17 @@ $types = "";
 $params = [];
 
 if ($job !== "") {
-    $sql .= " AND JobReferenceNumber = ?";
+    $sql .= " AND jobref = ?";
     $types .= "s";
     $params[] = $job;
 }
 if ($first !== "") {
-    $sql .= " AND FirstName LIKE ?";
+    $sql .= " AND firstname LIKE ?";
     $types .= "s";
     $params[] = "%" . $first . "%";
 }
 if ($last !== "") {
-    $sql .= " AND LastName LIKE ?";
+    $sql .= " AND lastname LIKE ?";
     $types .= "s";
     $params[] = "%" . $last . "%";
 }
@@ -86,10 +82,10 @@ if ($last !== "") {
 // 5. Allowed sort fields
 $allowed = [
     "EOInumber" => "EOI number",
-    "JobReferenceNumber" => "Job reference",
-    "FirstName" => "First name",
-    "LastName" => "Last name",
-    "Status" => "Status"
+    "jobref" => "Job reference",
+    "firstname" => "First name",
+    "lastname" => "Last name",
+    "status" => "Status"
 ];
 
 $sort = $_GET["sort"] ?? "EOInumber";
@@ -101,7 +97,7 @@ $sql .= " ORDER BY " . $sort;
 // 6. Run prepared query
 $stmt = mysqli_prepare($conn, $sql);
 if (!$stmt) {
-    die("Query preparation failed: " . htmlspecialchars(mysqli_error($conn)));
+    die("Sorry, the applications could not be loaded. Please try again later.");
 }
 if ($types !== "") {
     mysqli_stmt_bind_param($stmt, $types, ...$params);
@@ -130,13 +126,13 @@ if (($_GET["export"] ?? "") === "csv") {
     while ($row = mysqli_fetch_assoc($result)) {
         fputcsv($output, [
             $row["EOInumber"],
-            $row["JobReferenceNumber"],
-            $row["FirstName"],
-            $row["LastName"],
-            $row["Email"],
-            $row["Phone"],
-            $row["Skills"],
-            $row["Status"]
+            $row["jobref"],
+            $row["firstname"],
+            $row["lastname"],
+            $row["email"],
+            $row["phone"],
+            $row["skills"],
+            $row["status"]
         ]);
     }
 
@@ -236,14 +232,14 @@ include "header.inc";
                         <?php while ($row = mysqli_fetch_assoc($result)) { ?>
                             <tr>
                                 <th scope="row"><?php echo (int)$row["EOInumber"]; ?></th>
-                                <td><?php echo htmlspecialchars($row["JobReferenceNumber"]); ?></td>
-                                <td><?php echo htmlspecialchars($row["FirstName"] . " " . $row["LastName"]); ?></td>
-                                <td><?php echo htmlspecialchars($row["Email"]); ?></td>
-                                <td><?php echo htmlspecialchars($row["Phone"]); ?></td>
-                                <td><?php echo htmlspecialchars($row["Skills"] ?? ""); ?></td>
+                                <td><?php echo htmlspecialchars($row["jobref"]); ?></td>
+                                <td><?php echo htmlspecialchars($row["firstname"] . " " . $row["lastname"]); ?></td>
+                                <td><?php echo htmlspecialchars($row["email"]); ?></td>
+                                <td><?php echo htmlspecialchars($row["phone"]); ?></td>
+                                <td><?php echo htmlspecialchars($row["skills"] ?? ""); ?></td>
                                 <td>
-                                    <span class="status status-<?php echo htmlspecialchars(strtolower($row["Status"])); ?>">
-                                        <?php echo htmlspecialchars($row["Status"]); ?>
+                                    <span class="status status-<?php echo htmlspecialchars(strtolower($row["status"])); ?>">
+                                        <?php echo htmlspecialchars($row["status"]); ?>
                                     </span>
                                 </td>
                                 <td>
@@ -253,9 +249,9 @@ include "header.inc";
                                         <input type="hidden" name="eoi_number" value="<?php echo (int)$row["EOInumber"]; ?>">
 
                                         <select name="status" style="cursor: pointer;" aria-label="New status for EOI <?php echo (int)$row["EOInumber"]; ?>">
-                                            <option value="New" <?php if ($row["Status"] === "New") echo "selected"; ?>>New</option>
-                                            <option value="Current" <?php if ($row["Status"] === "Current") echo "selected"; ?>>Current</option>
-                                            <option value="Final" <?php if ($row["Status"] === "Final") echo "selected"; ?>>Final</option>
+                                            <option value="New" <?php if ($row["status"] === "New") echo "selected"; ?>>New</option>
+                                            <option value="Current" <?php if ($row["status"] === "Current") echo "selected"; ?>>Current</option>
+                                            <option value="Final" <?php if ($row["status"] === "Final") echo "selected"; ?>>Final</option>
                                         </select>
 
                                         <button class="button button-primary" type="submit">Update</button>

@@ -17,7 +17,7 @@ function delete_eoi_by_job($conn, $job_ref)
         return -1;
     }
 
-    $stmt = mysqli_prepare($conn, "DELETE FROM eoi WHERE JobReferenceNumber = ?");
+    $stmt = mysqli_prepare($conn, "DELETE FROM eoi WHERE JobRef = ?");
 
     if (!$stmt) {
         return 0;
