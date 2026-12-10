@@ -1,10 +1,9 @@
 <?php
 /* logout.php | OWNER: Sara
-   TODO: end the session (session_start, session_unset, session_destroy)
-   and redirect to login.php. */
-   <?php
+   Ends the session and goes back to the login page. */
+
 session_start();
 session_unset();
 session_destroy();
-header("Location: login.php");
-exit;
+header("location: login.php");
+exit();

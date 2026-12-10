@@ -1,6 +1,19 @@
 <?php
 // index.php - Home page (Smart-flow, Group G02)
 // COS10026 Applied Web Project Part 2
+// used claude to tell me how to make the time zone and to write which each part does to make it easier to understand and orangised
+// Innovation: greeting based on the current time in Qatar
+date_default_timezone_set("Asia/Qatar");
+$hour = (int) date("G");
+if ($hour < 12) {
+    $greeting = "Good morning";
+} elseif ($hour < 18) {
+    $greeting = "Good afternoon";
+} else {
+    $greeting = "Good evening";
+}
+$qatar_time = date("g:i a");
+
 $page_title = "Home";
 $page_desc  = "Smart-flow builds smarter city infrastructure through connected transport, energy monitoring and urban services.";
 $current    = "index";
@@ -12,6 +25,7 @@ include 'header.inc';
         <!-- Background graphic: layered CSS gradients on .home-hero (see index.css). -->
         <section class="page-hero home-hero">
             <div class="hero-copy">
+                <p class="greeting"><?php echo $greeting; ?> from Doha! It's <?php echo $qatar_time; ?> here.</p>
                 <p class="eyebrow">SMART CITY INFRASTRUCTURE</p>
                 <h1>Smarter cities.<br><span>Better living.</span></h1>
                 <p>We connect the systems that help cities move, use energy wisely and deliver better everyday services
@@ -22,8 +36,7 @@ include 'header.inc';
                     <a class="button button-quiet" href="about.php">Meet Smart-flow</a>
                 </div>
             </div>
-            <img class="home-logo" src="images/smartflow-edited.png" alt="Smart-flow abstract teal and navy S logo"
-                style="margin-block: .5rem;">
+            <img class="home-logo" src="images/smartflow-edited.png" alt="Smart-flow abstract teal and navy S logo">
         </section>
 
         <section class="content-section" aria-labelledby="focus-title">

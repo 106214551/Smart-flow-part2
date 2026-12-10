@@ -10,7 +10,7 @@
    and CSS Grid auto-fit). The AI did not write the code; it explained 
    how the properties work, and the user implemented and tested them.
 
-   index.css | HOME PAGE ONLY (loaded after style.css)
+   index.css | HOME PAGE ONLY (loaded after styles.css)
    ========================================================================== */
 
 /* Hero: Grid with text on the left and the logo on the right.
@@ -30,15 +30,15 @@
         linear-gradient(135deg, rgba(255, 255, 255, .75), rgba(217, 247, 245, .55));
 }
 
+/* teal glow follows the logo; margin-block was an inline style in index.php before */
 .home-logo {
     width: 100%;
     max-width: 21rem;
     margin-inline: auto;
+    margin-block: .5rem;
     border-radius: 1.5rem;
     filter: drop-shadow(0 0 2.5rem rgba(0, 169, 165, .45)) drop-shadow(0 .9rem 1.2rem rgba(16, 43, 77, .1));
 }
-
-/* teal glow follows the logo */
 
 /* "What we do" cards: auto-fit makes 3 columns on desktop and 1 on phones,
    so this grid needs no media query */
@@ -68,19 +68,18 @@
     transition: transform .3s ease;
 }
 
+/* inline SVG icons */
 .feature-icon svg {
     width: 1.6rem;
     height: 1.6rem;
 }
 
-/* inline SVG icons */
+/* icon pops on hover */
 .feature-card:hover .feature-icon {
     transform: scale(1.12) rotate(-4deg);
 }
 
-/* icon pops on hover */
-
-/* City banner picture */
+/* City banner picture: height:auto keeps the whole picture at every screen size (no cropping) */
 .city-banner {
     display: block;
     width: 100%;
@@ -89,7 +88,16 @@
     border-radius: 1.1rem;
 }
 
-/* height:auto keeps the whole picture at every screen size (no cropping) */
+/* Time-of-day greeting at the top of the hero (Part 2 enhancement) */
+.greeting {
+    display: inline-block;
+    margin-bottom: .75rem;
+    padding: .35rem .9rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .8);
+    color: var(--navy);
+    font-weight: 700;
+}
 
 /* Search box: label on top, input and button side by side (Flexbox) */
 .site-search {
