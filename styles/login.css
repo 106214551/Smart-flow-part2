@@ -1,0 +1,51 @@
+/* login.css | Login page only (loaded after style.css) */
+
+.login-card {
+  max-width: 30rem;
+  margin: 2rem auto;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  margin-top: 1.25rem;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+.login-field label {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.login-field input {
+  padding: .75rem 1rem;
+  border: 2px solid #b7d8e3;
+  border-radius: .8rem;
+  background: rgba(255, 255, 255, .85);
+  color: var(--text);
+  font: inherit;
+}
+
+.login-field input:focus {
+  border-color: var(--teal-dark);
+}
+
+.login-form .button {
+  width: 100%;
+}
+
+/* Error message: dark red on light red (contrast above 4.5:1) */
+.login-error {
+  padding: .75rem 1rem;
+  border: 2px solid #b3261e;
+  border-radius: .8rem;
+  background: #fdecea;
+  color: #7a1a14;
+  font-weight: 600;
+}
