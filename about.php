@@ -42,9 +42,10 @@ $db_error = false;
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 try {
+    // Connect to the smartflow database
     $conn = mysqli_connect($host, $user, $pwd, $sql_db);
     mysqli_set_charset($conn, 'utf8mb4');   // needed for the Arabic quotes
-
+    // Get every member from the about table, sorted by display_order
     $query = "SELECT full_name, student_id, part1_contribution, part2_contribution,
                      quote_text, quote_lang, quote_dialect, quote_translation,
                      quote_source, quote_source_ref,
@@ -52,7 +53,7 @@ try {
               FROM about
               ORDER BY display_order, full_name";
     $result = mysqli_query($conn, $query);
-
+    // Save each row in the $members array
     while ($row = mysqli_fetch_assoc($result)) {
         $members[] = $row;
     }
@@ -61,6 +62,28 @@ try {
 } catch (mysqli_sql_exception $e) {
     // Don't show database details to visitors.
     $db_error = true;
+}
+
+// ---- Innovation: visitors can sort the Fun Facts table ---------------------
+// Only these fixed choices are allowed. Anything else in ?sort= is ignored,
+// so a visitor can never choose a column name themselves.
+$fact_sorts = [
+    'full_name'       => 'Member',
+    'dream_job'       => 'Dream job',
+    'favourite_snack' => 'Favourite coding snack',
+    'hometown'        => 'Hometown',
+];
+$sort = $_GET['sort'] ?? '';
+if (!is_string($sort) || !array_key_exists($sort, $fact_sorts)) {
+    $sort = '';                          // not in the list: keep the normal order
+}
+
+// Sort a copy of the members for the table (the cards keep the normal order)
+$fact_rows = $members;
+if ($sort !== '') {
+    usort($fact_rows, function ($a, $b) use ($sort) {
+        return strcasecmp($a[$sort], $b[$sort]);   // A to Z, ignoring capitals
+    });
 }
 
 include 'header.inc';   // header.inc includes nav.inc itself
@@ -93,14 +116,16 @@ include 'header.inc';   // header.inc includes nav.inc itself
     <!-- Members: DEFINITION LIST, one card per row of the `about` table -->
     <section aria-labelledby="members-heading" class="content-section about-members-section">
       <h2 id="members-heading">Members, Contributions and Quotes</h2>
-
+      <!-- Show a message if the database is down -->
       <?php if ($db_error): ?>
         <p class="error" role="alert">Team details are unavailable right now. Please try again later.</p>
       <?php elseif (count($members) === 0): ?>
         <p>No team members have been added yet.</p>
       <?php else: ?>
         <dl class="members">
+          <!-- Build one card for each member -->
           <?php foreach ($members as $m): ?>
+            <!-- Name and student ID, escaped before printing -->
             <div class="member-card">
               <dt><?= about_escape($m['full_name']) ?> <span class="student-id"><?= about_escape($m['student_id']) ?></span></dt>
               <dd><strong>Project 1:</strong> <?= about_escape($m['part1_contribution']) ?></dd>
@@ -115,6 +140,7 @@ include 'header.inc';   // header.inc includes nav.inc itself
                     (<cite><?= about_escape($m['quote_source']) ?></cite><?= !empty($m['quote_source_ref']) ? ', ' . about_escape($m['quote_source_ref']) : '' ?>)
                   <?php endif; ?>
                 </p>
+                <!-- End of the loop -->
               </dd>
             </div>
           <?php endforeach; ?>
@@ -139,6 +165,19 @@ include 'header.inc';   // header.inc includes nav.inc itself
       <?php if ($db_error): ?>
         <p class="error" role="alert">Fun facts are unavailable right now. Please try again later.</p>
       <?php elseif (count($members) > 0): ?>
+        <!-- Innovation: sort form. It sends ?sort= back to this page, and PHP sorts the rows -->
+        <form method="get" action="about.php#facts-heading">
+          <p>
+            <label for="sort">Sort by</label>
+            <select id="sort" name="sort">
+              <?php foreach ($fact_sorts as $column => $label): ?>
+                <option value="<?= $column ?>"<?= $column === $sort ? ' selected' : '' ?>><?= about_escape($label) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </p>
+          <button class="button button-primary" type="submit">Sort</button>
+          <a class="button button-quiet" href="about.php#facts-heading">Reset</a>
+        </form>
         <div aria-labelledby="facts-caption" class="table-wrapper" role="region" tabindex="0">
           <table class="fun-facts">
             <caption id="facts-caption">Fun facts about each team member</caption>
@@ -151,7 +190,8 @@ include 'header.inc';   // header.inc includes nav.inc itself
               </tr>
             </thead>
             <tbody>
-              <?php foreach ($members as $m): ?>
+              <!-- Uses the sorted copy -->
+              <?php foreach ($fact_rows as $m): ?>
                 <tr>
                   <th scope="row"><?= about_escape($m['full_name']) ?></th>
                   <td><?= about_escape($m['dream_job']) ?></td>
