@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 07, 2026 at 01:31 PM
+-- Generation Time: Dec 11, 2026 at 12:23 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -46,6 +46,15 @@ CREATE TABLE `eoi` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
+-- Dumping data for table `eoi`
+--
+
+INSERT INTO `eoi` (`EOInumber`, `jobref`, `firstname`, `lastname`, `DOB`, `gender`, `street`, `suburb`, `state`, `postcode`, `email`, `phone`, `skills`, `otherskills`, `status`) VALUES
+(14, 'SF101', 'Sample', 'One', '1999-03-14', 'male', '1 Example Street', 'Melbourne', 'VIC', '3000', 'sample.one@example.com', '0412345678', 'Web Development, Web Accessibility (WCAG)', 'Sample data for testing', 'New'),
+(15, 'SF101', 'Sample', 'Two', '2001-07-22', 'female', '22 Test Road', 'Sydney', 'NSW', '2000', 'sample.two@example.com', '0423456789', 'Figma/Design Tools', '', 'Current'),
+(16, 'SF102', 'Sample', 'Three', '1995-11-05', 'female', '3 Demo Avenue', 'Brisbane', 'QLD', '4000', 'sample.three@example.com', '0434567890', 'Data Visualisation, Figma/Design Tools', 'Sample data for testing', 'Final');
+
+--
 -- Indexes for dumped tables
 --
 
@@ -63,7 +72,7 @@ ALTER TABLE `eoi`
 -- AUTO_INCREMENT for table `eoi`
 --
 ALTER TABLE `eoi`
-  MODIFY `EOInumber` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
+  MODIFY `EOInumber` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
