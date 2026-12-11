@@ -1,73 +1,42 @@
-<!DOCTYPE html>
-<!--
-  Smart-flow | COS10026 Applied Web Project Part 1 | Group G02
-  Page: index.html (Home)
-  Styling: styles.css (shared) + index.css (this page), plus one embedded and one inline CSS example.
-  ACKNOWLEDGEMENTS: Content and design decisions were made by the team. Generative AI (Claude, by Anthropic)
-  was used to help write and explain CSS and to review the HTML; all output was checked and edited by the team.
-  Sources: Acknowledgement of Country wording follows the Wurundjeri wording used on about.html.
--->
-<html lang="en">
+<?php
+// index.php - Home page (Smart-flow, Group G02)
+// COS10026 Applied Web Project Part 2
+// used claude to tell me how to make the time zone and to write which each part does to make it easier to understand and orangised
+// Innovation: greeting based on the current time in Qatar
+date_default_timezone_set("Asia/Qatar");
+$hour = (int) date("G");
+if ($hour < 12) {
+    $greeting = "Good morning";
+} elseif ($hour < 18) {
+    $greeting = "Good afternoon";
+} else {
+    $greeting = "Good evening";
+}
+$qatar_time = date("g:i a");
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description"
-        content="Smart-flow builds smarter city infrastructure through connected transport, energy monitoring and urban services.">
-    <meta name="keywords"
-        content="Smart-flow, smart city, infrastructure, transport, energy monitoring, urban services, careers">
-    <meta name="author" content="Group G02">
-    <title>Home | Smart-flow</title>
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/index.css">
-    <!-- Embedded CSS example: limited page-specific styling; shared styles stay external. -->
-    <style>
-        .home-hero .hero-copy {
-            position: relative;
-            z-index: 1;
-        }
-
-        .home-hero .eyebrow {
-            letter-spacing: .2em;
-        }
-    </style>
-</head>
-
-<body>
-    <header class="site-header">
-        <div class="container header-content">
-            <a class="brand" href="index.html" aria-label="Smart-flow home">
-                <img src="images/smartflow-edited.png" alt="Smart-flow logo" width="54" height="54">
-                <span class="brand-copy"><strong>Smart<span>-flow</span></strong><small>Smarter Cities. Better
-                        Living.</small></span>
-            </a>
-            <nav aria-label="Main navigation">
-                <ul class="nav-links">
-                    <li><a href="index.html" class="active" aria-current="page">Home</a></li>
-                    <li><a href="jobs.html">Jobs</a></li>
-                    <li><a href="apply.html">Apply</a></li>
-                    <li><a href="about.html">About</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
-    <main class="container page-main">
+$page_title = "Home";
+$page_desc  = "Smart-flow builds smarter city infrastructure through connected transport, energy monitoring and urban services.";
+$current    = "index";
+$page_css   = "index";
+include 'header.inc';
+?>
+    <main class="container page-main" id="main-content">
 
         <!-- Background graphic: layered CSS gradients on .home-hero (see index.css). -->
         <section class="page-hero home-hero">
             <div class="hero-copy">
+                <p class="greeting"><?php echo $greeting; ?> from Doha! It's <?php echo $qatar_time; ?> here.</p>
                 <p class="eyebrow">SMART CITY INFRASTRUCTURE</p>
                 <h1>Smarter cities.<br><span>Better living.</span></h1>
                 <p>We connect the systems that help cities move, use energy wisely and deliver better everyday services
                     to their communities.</p>
                 <div class="hero-actions">
-                    <a class="button button-primary" href="jobs.html">Explore careers <span
+                    <a class="button button-primary" href="jobs.php">Explore careers <span
                             aria-hidden="true">↗</span></a>
-                    <a class="button button-quiet" href="about.html">Meet Smart-flow</a>
+                    <a class="button button-quiet" href="about.php">Meet Smart-flow</a>
                 </div>
             </div>
-            <img class="home-logo" src="images/smartflow-edited.png" alt="Smart-flow abstract teal and navy S logo"
-                style="margin-block: .5rem;">
+            <img class="home-logo" src="images/smartflow-edited.png" alt="Smart-flow abstract teal and navy S logo">
         </section>
 
         <section class="content-section" aria-labelledby="focus-title">
@@ -123,18 +92,19 @@
                 <h2 id="home-cta-title">Want to make an impact?</h2>
                 <p>Explore our open roles and discover how your skills can help shape better city experiences.</p>
             </div>
-            <a class="button button-light" href="jobs.html">View open positions <span aria-hidden="true">→</span></a>
+            <a class="button button-light" href="jobs.php">View open positions <span aria-hidden="true">→</span></a>
         </section>
 
         <section class="content-section" aria-labelledby="site-search-title">
             <p class="eyebrow">QUICK SEARCH</p>
             <h2 id="site-search-title">Find a role or solution</h2>
-            <form class="site-search" action="jobs.html" method="get" role="search">
+            <form class="site-search" action="jobs.php" method="get" role="search">
                 <label for="site-search-query">Search jobs and services</label>
                 <input id="site-search-query" name="q" type="search" placeholder="Try transport, energy or design">
                 <button class="button button-primary" type="submit">Search</button>
             </form>
         </section>
+
         <section class="content-section" aria-labelledby="impact-table-title">
             <p class="eyebrow">OUR APPROACH</p>
             <h2 id="impact-table-title">How our work creates impact</h2>
@@ -181,28 +151,9 @@
                 Aboriginal and Torres Strait Islander peoples.</p>
             <p>We include this because the cities we help to design and connect are built on First Nations land. We aim
                 to build infrastructure that serves every community fairly, and we encourage applications from
-                Aboriginal and Torres Strait Islander peoples for the <a href="jobs.html">roles on our careers page</a>.
+                Aboriginal and Torres Strait Islander peoples for the <a href="jobs.php">roles on our careers page</a>.
             </p>
         </section>
 
     </main>
-    <footer class="site-footer">
-        <div class="container footer-content">
-            <a class="footer-brand" href="index.html">Smart<span>-flow</span></a>
-            <p>&copy; 2026 Smart-flow Pty Ltd. COS10026 Web Technology Project · Group G02.</p>
-            <ul class="footer-links">
-                <li><a href="jobs.html">Careers</a></li>
-                <li><a href="about.html">About us</a></li>
-                <li><a href="https://github.com/106214551/Smart-flow" target="_blank" rel="noopener noreferrer">GitHub
-                        repository</a></li>
-                <li><a href="https://boussahakhadija76.atlassian.net/jira/software/projects/SFG/boards/34"
-                        target="_blank" rel="noopener noreferrer">Jira project</a></li>
-                <li><a href="https://106214551.github.io/Smart-flow/" target="_blank" rel="noopener noreferrer">Live
-                        site</a></li>
-                <li><a href="mailto:info@smart-flow.com.au">info@smart-flow.com.au</a></li>
-            </ul>
-        </div>
-    </footer>
-</body>
-
-</html>
+<?php include 'footer.inc'; ?>
