@@ -2,7 +2,7 @@
 
 ## About the Project
 
-Smart-flow is a web-based recruitment platform developed as part of **COS10026 – Computing Technology Inquiry Project** at Swinburne University of Technology.
+Smart-flow is a web-based recruitment platform developed as part of **COS10026 – Web Technology project** at BUC x Swinburne University of Technology.
 
 The website allows applicants to explore available job opportunities and submit Expressions of Interest (EOIs). It also provides a management interface for administrators to review and manage submitted applications.
 
@@ -139,4 +139,4 @@ Smart-flow-part2/
 
 ## Academic Project
 
-Developed for COS10026 at Swinburne University of Technology.
+Developed for COS10026 at Barzan University College in partnership with Swinburne University of Technology.
